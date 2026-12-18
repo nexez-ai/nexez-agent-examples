@@ -99,8 +99,14 @@ await check('fixed-price negotiation normalizes to a checkout branch', async () 
     budget: '$8',
   })
   assert.equal(result.ok, false)
-  assert.match(result.reason, /use checkout/i)
-  assert.ok(result.rulesEvaluation?.reasons?.includes('offer_not_negotiable'))
+  assert.match(result.reason, /use checkout|use the listed price/i)
+  // Production used to answer HTTP 200 with rulesEvaluation.reasons including
+  // offer_not_negotiable. It now rejects a fixed-price offer with HTTP 409 and
+  // no rulesEvaluation, so accept either signal.
+  assert.ok(
+    result.rulesEvaluation?.reasons?.includes('offer_not_negotiable') ||
+      (result.status === 409 && /fixed price/i.test(result.reason || '')),
+  )
 })
 
 await check('negotiation fixture resolves directly from its manifest', async () => {
